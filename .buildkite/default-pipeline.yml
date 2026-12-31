@@ -22,8 +22,12 @@ steps:
     command: |
       set +x
       set -euo pipefail
-      curl -q --fail --silent --show-error \
-        -H "Authorization: Bearer $${BUILDKITE_AUTH_E2E_TOKEN}" \
-        "https://api.buildkite.com/v2/analytics/organizations/$${BUILDKITE_ORGANIZATION_SLUG}/suites" |
-        jq -e 'type == "array"' > /dev/null
-      echo "Authenticated to the Test Engine suites API"
+      suite_slug=apm-managed-service
+      if ! curl -q --fail --silent --header @- \
+        "https://api.buildkite.com/v2/analytics/organizations/$${BUILDKITE_ORGANIZATION_SLUG}/suites/$${suite_slug}" \
+        <<< "Authorization: Bearer $${BUILDKITE_AUTH_E2E_TOKEN}" 2>/dev/null |
+        jq -e --arg slug "$${suite_slug}" 'type == "object" and .slug == $$slug' >/dev/null 2>&1; then
+        echo "buildkite-auth: could not verify access to Test Engine suite $${suite_slug}" >&2
+        exit 1
+      fi
+      echo "Authenticated to Test Engine suite $${suite_slug}"

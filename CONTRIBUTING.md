@@ -85,23 +85,26 @@ from the `buildkite/plugin-tester` image; no network or real agent is used.
 
 ## End-to-end test
 
-The default Buildkite pipeline includes a live test on `main`
+The default Buildkite pipeline includes a live test
 (`e2e-buildkite-auth` in [`.buildkite/default-pipeline.yml`](.buildkite/default-pipeline.yml)).
 It loads `elastic/buildkite-auth` at the build commit, exchanges an agent OIDC
-token, and uses the resulting API token to list Test Engine suites. The
-non-secret `BUILDKITE_WIF_CLIENT_ID` is set in `.buildkite/pipeline.yml`.
+token, and uses the resulting API token to fetch the `apm-managed-service`
+Test Engine suite directly. It passes only if the response contains the exact
+suite slug. The non-secret `BUILDKITE_WIF_CLIENT_ID` is set in
+`.buildkite/pipeline.yml`.
 
-Before enabling it, create a Buildkite pipeline for this repository and have an
-administrator configure a separate Buildkite Agents workload identity. Restrict
-its trust to that pipeline, `refs/heads/main`, and step `e2e-buildkite-auth`,
-including the organization and pipeline ID claims. Grant `read_suites` and
-access to the intended test suites. The identity's audience must match the
-plugin's Elastic default. Enable the test only in a protected pipeline whose
-`main` branch is trusted. The list can be empty when no suites are granted, so a
-successful request alone does not prove access to a particular suite.
+The [default pipeline upload](.buildkite/pipeline.yml) is gated by changed
+files. Once uploaded, the E2E step has no branch or pull request filter of its
+own, so it can also run on pull request builds and other branches. A skipped
+step does not prove that a live exchange succeeded.
 
-The test does not run on pull requests or other branches. A skipped step is not
-evidence that a live exchange succeeded.
+For production, use a protected pipeline and have an administrator configure a
+separate Buildkite Agents workload identity. Restrict its trust to that
+pipeline, `refs/heads/main`, and step `e2e-buildkite-auth`, including the
+organization and pipeline ID claims. These restrictions govern token issuance,
+not whether Buildkite runs the step. Grant `read_suites` and access to
+`apm-managed-service`. The identity's audience must match the plugin's Elastic
+default.
 
 ## Pull requests
 
